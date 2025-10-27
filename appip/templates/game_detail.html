@@ -1,0 +1,559 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ game.title }} - BuyGames{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Основная информация об игре -->
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="row g-0">
+                <div class="col-md-4">
+                    <img src="{{ game.image_url|default:'https://via.placeholder.com/300x200?text=No+Image' }}"  
+                         class="img-fluid rounded-start h-100 w-100" 
+                         style="object-fit: cover;" 
+                         alt="{{ game.title }}">
+                </div>
+                <div class="col-md-8">
+                    <div class="card-body">
+                        <h1 class="card-title h2">{{ game.title }}</h1>
+                        
+                        <div class="d-flex align-items-center mb-3">
+                            <span class="badge bg-primary me-2">
+                                <i class="bi bi-star-fill"></i> {{ game.rating|default:"0.0" }}
+                            </span>
+                            <span class="text-muted">{{ game.release_date|date:"d.m.Y" }}</span>
+                        </div>
+
+                        <div class="mb-3">
+                            <h3 class="text-primary">{{ game.price }} ₽</h3>
+                        </div>
+
+                        <div class="btn-group mb-3">
+                            {% if user.is_authenticated %}
+                            <button class="btn btn-primary btn-lg" onclick="addToCart('{{ game.id_game }}')">
+                                <i class="bi bi-cart-plus"></i> В корзину
+                            </button>
+                            <button class="btn btn-outline-danger" 
+                                    data-game-id="{{ game.id_game }}"
+                                    onclick="toggleWishlist('{{ game.id_game }}')">
+                                <i class="bi bi-heart{% if in_wishlist %}-fill{% endif %}"></i>
+                            </button>
+                            {% else %}
+                            <a href="{% url 'login' %}?next={% url 'game_detail' game.id_game %}" class="btn btn-primary btn-lg">
+                                <i class="bi bi-cart-plus"></i> Войдите чтобы купить
+                            </a>
+                            {% endif %}
+                        </div>  
+
+                        <div class="mb-3">
+                            <strong>Разработчик:</strong> {{ game.developer.developers_name }}
+                        </div>
+
+                        <div class="mb-3">
+                            <strong>Жанры:</strong>
+                            {% for genre in game.genres %}
+                            <span class="badge bg-secondary me-1">{{ genre.genres_name }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Описание игры -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h3 class="h5 mb-0">Описание</h3>
+            </div>
+            <div class="card-body">
+                <p class="card-text">{{ game.description|linebreaks }}</p>
+            </div>
+        </div>
+
+        <!-- Системные требования -->
+        {% if system_requirements %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h3 class="h5 mb-0">Системные требования</h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Минимальные</h6>
+                        <ul class="list-unstyled">
+                            {% if system_requirements.os_rec %}
+                            <li><strong>ОС:</strong> {{ system_requirements.os_rec }}</li>
+                            {% endif %}
+                            {% if system_requirements.processor_rec %}
+                            <li><strong>Процессор:</strong> {{ system_requirements.processor_rec }}</li>
+                            {% endif %}
+                            {% if system_requirements.memory_rec %}
+                            <li><strong>Память:</strong> {{ system_requirements.memory_rec }}</li>
+                            {% endif %}
+                            {% if system_requirements.graphics_rec %}
+                            <li><strong>Видеокарта:</strong> {{ system_requirements.graphics_rec }}</li>
+                            {% endif %}
+                            {% if system_requirements.storage_rec %}
+                            <li><strong>Место на диске:</strong> {{ system_requirements.storage_rec }}</li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Отзывы -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="h5 mb-0">Отзывы</h3>
+            </div>
+            <div class="card-body">
+                {% if reviews %}
+                <div class="mb-4">
+                    {% for review in reviews %}
+                    <div class="border-bottom pb-3 mb-3" id="review-{{ review.id_review }}">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div>
+                                <strong>{{ review.user.firstname }} {{ review.user.surname }}</strong>
+                                <span class="text-muted ms-2">{{ review.created_at|date:"d.m.Y H:i" }}</span>
+                                {% if review.user_id == request.session.user_id %}
+                                <span class="badge bg-info ms-1">Ваш отзыв</span>
+                                {% endif %}
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <span class="badge bg-warning text-dark me-2">
+                                    {{ review.rating }} <i class="bi bi-star-fill"></i>
+                                </span>
+                                {% if review.user_id == request.session.user_id %}
+                                <div class="btn-group">
+                                    <button class="btn btn-sm btn-outline-primary" 
+                                            onclick="editReview('{{ review.id_review }}')"
+                                            title="Редактировать">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" 
+                                            onclick="deleteReview('{{ review.id_review }}')"
+                                            title="Удалить">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <p class="mb-0" id="review-text-{{ review.id_review }}">{{ review.review_text }}</p>
+                        
+                        <!-- Форма редактирования (скрыта по умолчанию) -->
+                        <div id="edit-form-{{ review.id_review }}" class="mt-3" style="display: none;">
+                            <form onsubmit="updateReview('{{ review.id_review }}'); return false;">
+                                {% csrf_token %}
+                                <div class="mb-3">
+                                    <label class="form-label">Оценка</label>
+                                    <div class="rating-stars" id="edit-rating-{{ review.id_review }}">
+                                        {% for i in "12345" %}
+                                        <span class="star" data-value="{{ i }}" style="color: #ffc107 !important;" data-review="{{ review.id_review }}" >
+                                            <i class="bi bi-star{% if review.rating >= i|add:'0' %}-fill{% endif %}"></i>
+                                        </span>
+                                        {% endfor %}
+                                        <input type="hidden" name="rating" value="{{ review.rating }}" id="edit-rating-input-{{ review.id_review }}">
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Отзыв</label>
+                                    <textarea class="form-control" name="review_text" rows="4" 
+                                            id="edit-textarea-{{ review.id_review }}" required>{{ review.review_text }}</textarea>
+                                </div>
+                                <div class="btn-group">
+                                    <button type="submit" class="btn btn-primary btn-sm">Сохранить</button>
+                                    <button type="button" class="btn btn-secondary btn-sm" 
+                                            onclick="cancelEdit('{{ review.id_review }}')">Отмена</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted">Пока нет отзывов. Будьте первым!</p>
+                {% endif %}
+
+                <!-- Форма нового отзыва -->
+                {% if user.is_authenticated %}
+                <div class="mt-4" id="new-review-form">
+                    <h5 class="mb-3">Оставить отзыв</h5>
+                    <form id="review-form" method="POST" action="{% url 'add_review' game.id_game %}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label">Оценка</label>
+                            <div class="rating-stars" id="new-rating">
+                                {% for i in "12345" %}
+                                <span class="star" data-value="{{ i }}" style="color: #ffc107 !important;">
+                                    <i class="bi bi-star{% if forloop.first %}-fill{% endif %}" style="color: inherit !important;"></i>
+                                </span>
+                                {% endfor %}
+                                <input type="hidden" name="rating" value="1" id="rating-input">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Отзыв</label>
+                            <textarea class="form-control" name="review_text" rows="4" 
+                                    placeholder="Поделитесь вашим мнением об игре..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Отправить отзыв</button>
+                    </form>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <a href="{% url 'login' %}?next={% url 'game_detail' game.id_game %}" class="alert-link">Войдите</a>, 
+                    чтобы оставить отзыв
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div> <!-- Закрытие col-md-8 для основной колонки -->
+
+    <!-- Боковая панель -->
+    <div class="col-md-4">
+        <!-- Похожие игры -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Похожие игры</h5>
+            </div>
+            <div class="card-body">
+                {% for similar_game in similar_games %}
+                <div class="d-flex mb-3">
+                    <img src="{{ similar_game.image_url|default:'https://via.placeholder.com/300x200?text=No+Image' }}"
+                        class="rounded me-3" 
+                        style="width: 60px; height: 80px; object-fit: cover;" 
+                        alt="{{ similar_game.title }}">
+                    <div>
+                        <h6 class="mb-1">{{ similar_game.title }}</h6>
+                        <div class="d-flex align-items-center">
+                            <span class="text-primary fw-bold me-2">{{ similar_game.price }} ₽</span>
+                            <small class="text-muted">{{ similar_game.rating }} ★</small>
+                        </div>
+                        <a href="{% url 'game_detail' similar_game.id_game %}" class="btn btn-sm btn-outline-primary mt-1">
+                            Подробнее
+                        </a>
+                    </div>
+                </div>
+                {% if not forloop.last %}<hr class="my-2">{% endif %}
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Информация о разработчике -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">О разработчике</h5>
+            </div>
+            <div class="card-body">
+                <h6>{{ game.developer.developers_name }}</h6>
+                {% if game.developer.country %}
+                <p class="mb-1"><strong>Страна:</strong> {{ game.developer.country }}</p>
+                {% endif %}
+                {% if game.developer.founded_date %}
+                <p class="mb-0"><strong>Основан:</strong> {{ game.developer.founded_date|date:"Y" }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Статистика -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Статистика</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Отзывы:</span>
+                    <strong>{{ reviews|length }}</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Рейтинг:</span>
+                    <strong>{{ game.rating|default:"0.0" }} / 5.0</strong>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>Дата выхода:</span>
+                    <strong>{{ game.release_date|date:"d.m.Y" }}</strong>
+                </div>
+            </div>
+        </div>
+    </div> <!-- Закрытие col-md-4 для боковой панели -->
+</div> <!-- Закрытие row -->
+{% endblock %}
+
+{% block styles %}
+<style>
+.rating-stars {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: flex-start;
+    gap: 8px;
+    align-items: center;
+}
+
+.rating-stars .star {
+    cursor: pointer;
+    font-size: 2rem;
+    transition: all 0.2s ease;
+}
+
+/* Цвет по умолчанию для пустых звезд */
+.rating-stars .star i.bi-star {
+    color: #ddd !important;
+}
+
+/* Цвет для заполненных звезд */
+.rating-stars .star i.bi-star-fill {
+    color: #ffc107 !important;
+}
+
+/* При наведении закрашиваем текущую звезду и все предыдущие */
+.rating-stars .star:hover i.bi-star,
+.rating-stars .star:hover ~ .star i.bi-star {
+    color: #ffc107 !important;
+}
+
+/* Для уже заполненных звезд при наведении */
+.rating-stars .star:hover i.bi-star-fill,
+.rating-stars .star:hover ~ .star i.bi-star-fill {
+    color: #ffc107 !important;
+}
+
+.game-image {
+    max-height: 400px;
+    object-fit: cover;
+}
+
+.badge.bg-warning {
+    color: #000 !important;
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function addToCart(gameId) {
+    fetch('/api/cart/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify({ game_id: gameId })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert('Игра добавлена в корзину!', 'success');
+        } else {
+            showAlert('Ошибка: ' + data.message, 'danger');
+        }
+    })
+    .catch(error => {
+        showAlert('Ошибка сети', 'danger');
+    });
+}
+
+// Инициализация звезд рейтинга
+// Инициализация звезд рейтинга
+function initRatingStars() {
+    // Для новой формы
+    const newRatingStars = document.querySelectorAll('#new-rating .star');
+    newRatingStars.forEach(star => {
+        star.addEventListener('click', function() {
+            const value = this.getAttribute('data-value');
+            document.getElementById('rating-input').value = value;
+            
+            // Обновляем визуальное отображение
+            newRatingStars.forEach(s => {
+                const icon = s.querySelector('i');
+                const starValue = s.getAttribute('data-value');
+                if (starValue <= value) {
+                    icon.className = 'bi bi-star-fill';
+                } else {
+                    icon.className = 'bi bi-star';
+                }
+            });
+        });
+    });
+
+    // Для форм редактирования
+    document.querySelectorAll('[id^="edit-rating-"]').forEach(container => {
+        const stars = container.querySelectorAll('.star');
+        const reviewId = container.id.replace('edit-rating-', '');
+        
+        stars.forEach(star => {
+            star.addEventListener('click', function() {
+                const value = this.getAttribute('data-value');
+                document.getElementById(`edit-rating-input-${reviewId}`).value = value;
+                
+                // Обновляем визуальное отображение
+                stars.forEach(s => {
+                    const icon = s.querySelector('i');
+                    const starValue = s.getAttribute('data-value');
+                    if (starValue <= value) {
+                        icon.className = 'bi bi-star-fill';
+                    } else {
+                        icon.className = 'bi bi-star';
+                    }
+                });
+            });
+        });
+    });
+}
+
+// Функции для работы с отзывами
+function editReview(reviewId) {
+    document.getElementById(`review-text-${reviewId}`).style.display = 'none';
+    document.getElementById(`edit-form-${reviewId}`).style.display = 'block';
+}
+
+function cancelEdit(reviewId) {
+    document.getElementById(`edit-form-${reviewId}`).style.display = 'none';
+    document.getElementById(`review-text-${reviewId}`).style.display = 'block';
+}
+
+function updateReview(reviewId) {
+    const rating = document.getElementById(`edit-rating-input-${reviewId}`).value;
+    const reviewText = document.getElementById(`edit-textarea-${reviewId}`).value;
+    
+    const data = {
+        rating: rating,
+        review_text: reviewText
+    };
+    
+    fetch(`/api/reviews/${reviewId}/update/`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error('Network response was not ok');
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (data.success) {
+            document.getElementById(`review-text-${reviewId}`).textContent = data.review.review_text;
+            
+            const ratingBadge = document.querySelector(`#review-${reviewId} .badge.bg-warning`);
+            if (ratingBadge) {
+                ratingBadge.innerHTML = `${data.review.rating} <i class="bi bi-star-fill"></i>`;
+            }
+            
+            cancelEdit(reviewId);
+            showAlert('Отзыв успешно обновлен!', 'success');
+        } else {
+            showAlert('Ошибка: ' + (data.error || 'Неизвестная ошибка'), 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showAlert('Ошибка сети: ' + error.message, 'danger');
+    });
+}
+
+function deleteReview(reviewId) {
+    if (!confirm('Вы уверены, что хотите удалить этот отзыв?')) {
+        return;
+    }
+    
+    fetch(`/api/reviews/${reviewId}/delete/`, {
+        method: 'DELETE',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error('Network response was not ok');
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (data.success) {
+            const reviewElement = document.getElementById(`review-${reviewId}`);
+            if (reviewElement) {
+                reviewElement.remove();
+            }
+            showAlert('Отзыв успешно удален!', 'success');
+            
+            const reviewsContainer = document.querySelector('.card-body');
+            const existingReviews = reviewsContainer.querySelectorAll('[id^="review-"]');
+            if (existingReviews.length === 0) {
+                const noReviewsMsg = document.createElement('p');
+                noReviewsMsg.className = 'text-muted';
+                noReviewsMsg.textContent = 'Пока нет отзывов. Будьте первым!';
+                reviewsContainer.insertBefore(noReviewsMsg, document.getElementById('new-review-form'));
+            }
+        } else {
+            showAlert('Ошибка: ' + (data.error || 'Неизвестная ошибка'), 'danger');
+        }
+    })
+}
+
+function toggleWishlist(gameId) {
+    fetch('/api/wishlists/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify({ game_id: gameId })
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error('Network response was not ok');
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (data.success) {
+            const wishlistButton = document.querySelector(`[data-game-id="${gameId}"]`);
+            const icon = wishlistButton.querySelector('i');
+            
+            if (data.action === 'added') {
+                icon.className = 'bi bi-heart-fill';
+                showAlert(data.message, 'success');
+            } else {
+                icon.className = 'bi bi-heart';
+                showAlert(data.message, 'info');
+            }
+        } else {
+            showAlert('Ошибка: ' + (data.error || data.message), 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showAlert('Ошибка сети: ' + error.message, 'danger');
+    });
+}
+
+function showAlert(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.querySelector('main').insertBefore(alertDiv, document.querySelector('main').firstChild);
+    
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 3000);
+}
+
+// Инициализация при загрузке страницы
+document.addEventListener('DOMContentLoaded', function() {
+    initRatingStars();
+});
+</script>
+{% endblock %}

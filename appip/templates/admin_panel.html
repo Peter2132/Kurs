@@ -1,0 +1,707 @@
+{% extends 'base.html' %}
+
+{% block title %}Панель управления - BuyGames{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Боковая панель -->
+        <div class="col-md-3 col-lg-2 bg-dark text-light" id="sidebar">
+            <div class="sidebar-sticky pt-3">
+                <!-- Кнопка для мобильного меню -->
+                <div class="d-md-none mb-3">
+                    <button class="btn btn-outline-light w-100" type="button" data-bs-toggle="collapse" data-bs-target="#mobileSidebar">
+                        <i class="bi bi-list"></i> Меню
+                    </button>
+                </div>
+
+                <!-- Контент боковой панели -->
+                <div class="collapse d-md-block" id="mobileSidebar">
+                    <h4 class="text-center mb-4 d-none d-md-block">Панель управления</h4>
+                    
+                    <ul class="nav flex-column">
+                        <!-- Основное -->
+                        <li class="nav-item">
+                            <a class="nav-link text-light {% if active_tab == 'dashboard' %}active{% endif %}" 
+                               href="{% url 'admin_dashboard' %}">
+                                <i class="bi bi-speedometer2 me-2"></i> Дашборд
+                            </a>
+                        </li>
+
+                        <!-- Администрирование (только для админов) -->
+                        {% if request.session.user_role_id == 1 %}
+                        <li class="nav-item">
+                            <a class="nav-link text-light dropdown-toggle" data-bs-toggle="collapse" href="#adminCollapse" role="button">
+                                <i class="bi bi-shield-lock me-2"></i> Админ
+                            </a>
+                            <div class="collapse {% if active_tab in 'users,genres,developers,wishlists,carts' %}show{% endif %}" id="adminCollapse">
+                                <ul class="nav flex-column ms-3">
+                                    <li class="nav-item">
+                                        <a class="nav-link text-light {% if active_tab == 'users' %}active{% endif %}" 
+                                           href="{% url 'admin_users' %}">
+                                            <i class="bi bi-people me-2"></i> Пользователи
+                                        </a>
+                                    </li>
+                                    
+                                    <li class="nav-item">
+                                        <a class="nav-link text-light {% if active_tab == 'wishlists' %}active{% endif %}" 
+                                           href="{% url 'admin_wishlists' %}">
+                                            <i class="bi bi-heart me-2"></i> Списки желаемого
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link text-light {% if active_tab == 'carts' %}active{% endif %}" 
+                                           href="{% url 'admin_carts' %}">
+                                            <i class="bi bi-cart me-2"></i> Корзины
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link text-light {% if active_tab == 'logs' %}active{% endif %}" 
+                                           href="{% url 'admin_logs' %}">
+                                            <i class="bi bi-journal-text me-2"></i> Логи
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link text-light {% if active_tab == 'backup' %}active{% endif %}" 
+                                            href="{% url 'admin_backup' %}">
+                                            <i class="bi bi-cloud-arrow-down me-2"></i> Резервные копии
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </li>
+                        {% endif %}
+
+                        <!-- Каталог -->
+                        <li class="nav-item">
+                            <a class="nav-link text-light dropdown-toggle" data-bs-toggle="collapse" href="#catalogCollapse" role="button">
+                                <i class="bi bi-collection me-2"></i> Менеджер
+                            </a>
+                            <div class="collapse {% if active_tab in 'games,activation_keys,system_requirements,genres,developers' %}show{% endif %}" id="catalogCollapse">
+                                <ul class="nav flex-column ms-3">
+                                    <li class="nav-item">
+                                        <a class="nav-link text-light {% if active_tab == 'activation_keys' %}active{% endif %}" 
+                                           href="{% url 'admin_activation_keys' %}">
+                                            <i class="bi bi-key me-2"></i> Ключи активации
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link text-light {% if active_tab == 'games' %}active{% endif %}" 
+                                           href="{% url 'admin_games' %}">
+                                            <i class="bi bi-controller me-2"></i> Игры
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link text-light {% if active_tab == 'system_requirements' %}active{% endif %}" 
+                                           href="{% url 'admin_system_requirements' %}">
+                                            <i class="bi bi-cpu me-2"></i> Системные требования
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link text-light {% if active_tab == 'genres' %}active{% endif %}" 
+                                           href="{% url 'admin_genres' %}">
+                                            <i class="bi bi-tags me-2"></i> Жанры
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link text-light {% if active_tab == 'developers' %}active{% endif %}" 
+                                           href="{% url 'admin_developers' %}">
+                                            <i class="bi bi-building me-2"></i> Разработчики
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link text-light {% if active_tab == 'reviews' %}active{% endif %}" 
+                                href="{% url 'admin_reviews' %}">
+                                <i class="bi bi-chat-left-text me-2"></i> Модерация отзывов
+                            </a>
+                        </li>
+
+                        <!-- Отчеты -->
+                        <li class="nav-item">
+                            <a class="nav-link text-light {% if active_tab == 'orders' %}active{% endif %}" 
+                               href="{% url 'admin_orders' %}">
+                                <i class="bi bi-receipt me-2"></i> Заказы
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Основное содержимое -->
+        <div class="col-md-9 col-lg-10">
+            <div class="container-fluid mt-4">
+                <!-- Заголовок и хлебные крошки -->
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h2>{% block admin_title %}Панель управления{% endblock %}</h2>
+                        <nav aria-label="breadcrumb">
+                            <ol class="breadcrumb">
+                                <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}">Главная</a></li>
+                                {% block admin_breadcrumbs %}{% endblock %}
+                            </ol>
+                        </nav>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <span class="badge bg-{% if request.session.user_role_id == 1 %}danger{% elif request.session.user_role_id == 3 %}warning{% else %}secondary{% endif %} me-2">
+                            {{ request.session.user_role }}
+                        </span>
+                        <span class="text-muted">{{ request.session.user_name }}</span>
+                    </div>
+                </div>
+
+                <!-- Статистика дашборда -->
+                {% if active_tab == 'dashboard' %}
+                <div class="row mb-4">
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="card border-left-primary shadow h-100 py-2">
+                            <div class="card-body">
+                                <div class="row no-gutters align-items-center">
+                                    <div class="col mr-2">
+                                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                            Пользователи
+                                        </div>
+                                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ stats.users_count }}</div>
+                                    </div>
+                                    <div class="col-auto">
+                                        <i class="bi bi-people fa-2x text-gray-300"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="card border-left-success shadow h-100 py-2">
+                            <div class="card-body">
+                                <div class="row no-gutters align-items-center">
+                                    <div class="col mr-2">
+                                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                            Игры
+                                        </div>
+                                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ stats.games_count }}</div>
+                                    </div>
+                                    <div class="col-auto">
+                                        <i class="bi bi-controller fa-2x text-gray-300"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="card border-left-info shadow h-100 py-2">
+                            <div class="card-body">
+                                <div class="row no-gutters align-items-center">
+                                    <div class="col mr-2">
+                                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                            Заказы (мес.)
+                                        </div>
+                                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ stats.orders_month }}</div>
+                                    </div>
+                                    <div class="col-auto">
+                                        <i class="bi bi-receipt fa-2x text-gray-300"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-3 col-md-6 mb-4">
+                        <div class="card border-left-warning shadow h-100 py-2">
+                            <div class="card-body">
+                                <div class="row no-gutters align-items-center">
+                                    <div class="col mr-2">
+                                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                            Доход (мес.)
+                                        </div>
+                                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ stats.revenue_month }} ₽</div>
+                                    </div>
+                                    <div class="col-auto">
+                                        <i class="bi bi-currency-ruble fa-2x text-gray-300"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Графики -->
+                <div class="row mb-4">
+                    <div class="col-12 col-lg-6 mb-4">
+                        <div class="card shadow">
+                            <div class="card-header">
+                                <h5 class="card-title mb-0">Динамика заказов по сумме (последние 30 дней)</h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="ordersRevenueChart" height="250"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 mb-4">
+                        <div class="card shadow">
+                            <div class="card-header">
+                                <h5 class="card-title mb-0">Динамика заказов по количеству (последние 30 дней)</h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="ordersCountChart" height="250"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Основное содержимое админ-панели -->
+                <div class="card">
+                    <div class="card-body">
+                        {% block admin_content %}
+                        {% if active_tab == 'dashboard' %}
+                        <!-- Дашборд -->
+                        <div class="row">
+                            <div class="col-md-8">
+                                <h4 class="mb-3">Последние заказы</h4>
+                                <div class="table-responsive">
+                                    <table class="table table-striped">
+                                        <thead>
+                                            <tr>
+                                                <th>ID</th>
+                                                <th>Пользователь</th>
+                                                <th>Сумма</th>
+                                                <th>Дата</th>
+                                                <th>Статус</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for order in recent_orders %}
+                                            <tr>
+                                                <td>#{{ order.id_order }}</td>
+                                                <td>{{ order.user.firstname }} {{ order.user.surname }}</td>
+                                                <td>{{ order.total_cost }} ₽</td>
+                                                <td>{{ order.ordercreated_at|date:"d.m.Y H:i" }}</td>
+                                                <td>
+                                                    {% if order.orderitems_set.all %}
+                                                        {% with item=order.orderitems_set.first %}
+                                                            {% if item.activationkeys_set.all %}
+                                                                {% for key in item.activationkeys_set.all %}
+                                                                    {% if key.is_used %}
+                                                                        <span class="badge bg-secondary">Завершен</span>
+                                                                    {% else %}
+                                                                        <span class="badge bg-success">Завершен</span>
+                                                                    {% endif %}
+                                                                {% endfor %}
+                                                            {% else %}
+                                                                <span class="badge bg-warning">В обработке</span>
+                                                            {% endif %}
+                                                        {% endwith %}
+                                                    {% else %}
+                                                        <span class="badge bg-warning">В обработке</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <h4 class="mb-3">Быстрые действия</h4>
+                                <div class="d-grid gap-2">
+                                    <!-- Кнопка "Добавить пользователя" только для администраторов -->
+                                    {% if request.session.user_role_id == 1 %}
+                                    <a href="{% url 'admin_users' %}" class="btn btn-outline-primary">
+                                        <i class="bi bi-plus-circle"></i> Добавить пользователя
+                                    </a>
+                                    {% endif %}
+                                    <a href="{% url 'admin_games' %}" class="btn btn-outline-success">
+                                        <i class="bi bi-plus-circle"></i> Добавить игру
+                                    </a>
+                                    <a href="{% url 'admin_reviews' %}" class="btn btn-outline-info">
+                                        <i class="bi bi-chat"></i> Модерация отзывов
+                                    </a>
+                                </div>
+                                
+                                <!-- Мини-статистика -->
+                                <div class="mt-4">
+                                    <h5 class="mb-3">Статистика за сегодня</h5>
+                                    <div class="list-group">
+                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                            Новые заказы
+                                            <span class="badge bg-primary rounded-pill">{{ stats.orders_today }}</span>
+                                        </div>
+                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                            Выручка сегодня
+                                            <span class="badge bg-success rounded-pill">{{ stats.revenue_today }} ₽</span>
+                                        </div>
+                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                            Новые пользователи
+                                            <span class="badge bg-info rounded-pill">{{ stats.new_users_today }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endblock %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block styles %}
+<style>
+/* Боковая панель */
+#sidebar {
+    min-height: 100vh;
+    transition: all 0.3s;
+}
+
+.sidebar-sticky {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    padding-top: 0.5rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+/* На мобильных устройствах боковая панель становится выпадающим меню */
+@media (max-width: 767.98px) {
+    #sidebar {
+        min-height: auto;
+        margin-bottom: 1rem;
+    }
+    
+    .sidebar-sticky {
+        height: auto;
+        max-height: 70vh;
+        overflow-y: auto;
+    }
+    
+    /* Скрываем заголовок на мобильных */
+    #sidebar h4 {
+        font-size: 1.1rem;
+    }
+}
+
+/* Стили для навигации */
+.nav-link {
+    border-radius: 0.375rem;
+    margin: 0.1rem 0.5rem;
+    transition: all 0.2s;
+    padding: 0.5rem 1rem;
+}
+
+.nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.nav-link.active {
+    background-color: #0d6efd;
+    color: white !important;
+}
+
+.nav-link.dropdown-toggle {
+    position: relative;
+}
+
+.nav-link.dropdown-toggle::after {
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.nav .nav .nav-link {
+    margin-left: 0.5rem;
+    padding-left: 1.5rem;
+    font-size: 0.9rem;
+}
+
+.collapse.show {
+    background-color: rgba(255, 255, 255, 0.05);
+    border-radius: 0.375rem;
+    margin: 0.25rem 0.5rem;
+}
+
+/* Стили для карточек статистики */
+.border-left-primary { border-left: 0.25rem solid #4e73df !important; }
+.border-left-success { border-left: 0.25rem solid #1cc88a !important; }
+.border-left-info { border-left: 0.25rem solid #36b9cc !important; }
+.border-left-warning { border-left: 0.25rem solid #f6c23e !important; }
+
+/* Стили для графиков */
+#ordersRevenueChart,
+#ordersCountChart {
+    width: 100% !important;
+    height: 250px !important;
+}
+
+/* Стили для скролла */
+.sidebar-sticky::-webkit-scrollbar {
+    width: 6px;
+}
+
+.sidebar-sticky::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+}
+
+.sidebar-sticky::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 3px;
+}
+
+.sidebar-sticky::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.5);
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+    #ordersRevenueChart,
+    #ordersCountChart {
+        height: 200px !important;
+    }
+    
+    .container-fluid {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+    
+    /* Улучшаем отображение карточек статистики на мобильных */
+    .col-xl-3.col-md-6.mb-4 {
+        margin-bottom: 1rem !important;
+    }
+}
+
+/* Улучшаем отступы на маленьких экранах */
+@media (max-width: 576px) {
+    .container-fluid {
+        padding-left: 5px;
+        padding-right: 5px;
+    }
+    
+    .d-flex.justify-content-between.align-items-center.mb-4 {
+        flex-direction: column;
+        align-items: flex-start !important;
+    }
+    
+    .d-flex.justify-content-between.align-items-center.mb-4 > div:last-child {
+        margin-top: 1rem;
+    }
+    
+    /* Адаптируем таблицы на мобильных */
+    .table-responsive {
+        font-size: 0.875rem;
+    }
+    
+    /* Адаптируем карточки быстрых действий */
+    .d-grid.gap-2 .btn {
+        font-size: 0.9rem;
+        padding: 0.5rem 0.75rem;
+    }
+}
+
+/* Улучшаем внешний вид на очень маленьких экранах */
+@media (max-width: 400px) {
+    .breadcrumb {
+        font-size: 0.8rem;
+    }
+    
+    h2 {
+        font-size: 1.5rem;
+    }
+    
+    .card-body {
+        padding: 1rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Автоматическое открытие активных разделов
+    const activeTabs = {
+        'users': 'adminCollapse',
+        'genres': 'adminCollapse', 
+        'developers': 'adminCollapse',
+        'wishlists': 'adminCollapse',
+        'carts': 'adminCollapse',
+        'logs': 'adminCollapse',
+        'backup': 'adminCollapse',
+        'games': 'catalogCollapse',
+        'activation_keys': 'catalogCollapse',
+        'system_requirements': 'catalogCollapse',
+        'reviews': 'contentCollapse'
+    };
+
+    const activeTab = '{{ active_tab }}';
+    if (activeTabs[activeTab]) {
+        const collapseElement = document.getElementById(activeTabs[activeTab]);
+        if (collapseElement) {
+            new bootstrap.Collapse(collapseElement, { show: true });
+        }
+    }
+
+    // На мобильных устройствах автоматически открываем меню если мы на странице с активным разделом
+    if (window.innerWidth < 768 && activeTab && activeTab !== 'dashboard') {
+        const mobileSidebar = document.getElementById('mobileSidebar');
+        if (mobileSidebar) {
+            new bootstrap.Collapse(mobileSidebar, { show: true });
+        }
+    }
+
+    // Данные для графиков (передаются из Django)
+    const orderData = JSON.parse('{{ order_chart_data|escapejs }}');
+    
+    // График суммы заказов
+    if (orderData && orderData.revenue && orderData.revenue.labels && orderData.revenue.data) {
+        const revenueCtx = document.getElementById('ordersRevenueChart').getContext('2d');
+        const revenueChart = new Chart(revenueCtx, {
+            type: 'line',
+            data: {
+                labels: orderData.revenue.labels,
+                datasets: [{
+                    label: 'Сумма заказов (₽)',
+                    data: orderData.revenue.data,
+                    backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 2,
+                    tension: 0.4,
+                    fill: true,
+                    pointBackgroundColor: 'rgba(54, 162, 235, 1)',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 3,
+                    pointHoverRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top'
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        callbacks: {
+                            label: function(context) {
+                                return `Сумма: ${context.parsed.y.toLocaleString('ru-RU')} ₽`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return value.toLocaleString('ru-RU') + ' ₽';
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Сумма (₽)'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        title: {
+                            display: true,
+                            text: 'Даты'
+                        }
+                    }
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'nearest'
+                }
+            }
+        });
+    }
+
+    // График количества заказов
+    if (orderData && orderData.count && orderData.count.labels && orderData.count.data) {
+        const countCtx = document.getElementById('ordersCountChart').getContext('2d');
+        const countChart = new Chart(countCtx, {
+            type: 'bar',
+            data: {
+                labels: orderData.count.labels,
+                datasets: [{
+                    label: 'Количество заказов',
+                    data: orderData.count.data,
+                    backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                    borderColor: 'rgba(75, 192, 192, 1)',
+                    borderWidth: 1,
+                    borderRadius: 4,
+                    borderSkipped: false,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top'
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        callbacks: {
+                            label: function(context) {
+                                return `Заказов: ${context.parsed.y}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1,
+                            callback: function(value) {
+                                if (value % 1 === 0) {
+                                    return value;
+                                }
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Количество заказов'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        title: {
+                            display: true,
+                            text: 'Даты'
+                        }
+                    }
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'nearest'
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

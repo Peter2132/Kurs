@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- Герой секция -->
+<section class="hero-section text-center">
+    <div class="container">
+        <h1 class="display-4 mb-4">Добро пожаловать в BuyGames</h1>
+        <p class="lead mb-4">Крупнейший магазин компьютерных игр!</p>
+        <a href="{% url 'games' %}" class="btn btn-primary btn-lg">Перейти к каталогу</a>
+    </div>
+</section>
+
+<!-- Популярные игры -->
+<section class="mb-5">
+    <div class="container">
+        <h2 class="mb-4">Популярные игры</h2>
+        <div class="row">
+            {% for game in popular_games %}
+            <div class="col-md-4 mb-4">
+                <div class="card game-card">
+                    <img src="{{ game.image_url|default:'https://via.placeholder.com/300x200?text=No+Image' }}" class="card-img-top" alt="{{ game.title }}">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ game.title }}</h5>
+                        <p class="card-text">{{ game.description|truncatewords:20 }}</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="h5 mb-0">{{ game.price }} ₽</span>
+                            <span class="badge bg-primary">{{ game.rating }} ★</span>
+                        </div>
+                        <a href="{% url 'game_detail' game.id_game %}" class="btn btn-outline-primary mt-3 w-100">Подробнее</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Жанры -->
+<section class="mb-5">
+    <div class="container">
+        <h2 class="mb-4">Популярные жанры</h2>
+        <div class="row">
+            {% for genre in genres %}
+            <div class="col-md-3 col-6 mb-3">
+                <a href="{% url 'games_by_genre' genre_id=genre.id_genre %}" class="btn btn-outline-secondary w-100">
+                    {{ genre.genres_name }}
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Преимущества -->
+<section class="bg-light py-5">
+    <div class="container">
+        <div class="row text-center">
+            <div class="col-md-4 mb-4">
+                <i class="bi bi-truck display-4 text-primary mb-3"></i>
+                <h4>Быстрая доставка</h4>
+                <p>Мгновенная активация ключей после покупки</p>
+            </div>
+            <div class="col-md-4 mb-4">
+                <i class="bi bi-shield-check display-4 text-primary mb-3"></i>
+                <h4>Гарантия качества</h4>
+                <p>Все ключи официальные от разработчиков</p>
+            </div>
+            <div class="col-md-4 mb-4">
+                <i class="bi bi-headset display-4 text-primary mb-3"></i>
+                <h4>Поддержка 24/7</h4>
+                <p>Всегда готовы помочь с любыми вопросами</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

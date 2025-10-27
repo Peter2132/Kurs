@@ -1,0 +1,154 @@
+{% extends 'admin_panel.html' %}
+
+{% block admin_title %}Управление ключами активации{% endblock %}
+
+{% block admin_breadcrumbs %}
+<li class="breadcrumb-item active">Ключи активации</li>
+{% endblock %}
+
+{% block admin_content %}
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Заказы без ключей</h5>
+            </div>
+            <div class="card-body">
+                {% if orders_without_keys %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Заказ</th>
+                                <th>Игра</th>
+                                <th>Пользователь</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in orders_without_keys %}
+                            <tr>
+                                <td>#{{ item.order.id_order }}</td>
+                                <td>{{ item.game.title }}</td>
+                                <td>{{ item.order.user.firstname }} {{ item.order.user.surname }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#addKeyModal"
+                                            data-order-item-id="{{ item.id_orderitem }}"
+                                            data-game-name="{{ item.game.title }}">
+                                        Добавить ключ
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">Нет заказов, ожидающих ключи</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Выданные ключи</h5>
+            </div>
+            <div class="card-body">
+                {% if activation_keys %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Ключ</th>
+                                <th>Игра</th>
+                                <th>Заказ</th>
+                                <th>Статус</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for key in activation_keys %}
+                            <tr>
+                                <td><code>{{ key.key_code }}</code></td>
+                                <td>{{ key.game.title }}</td>
+                                <td>#{{ key.order_item.order.id_order }}</td>
+                                <td>
+                                    {% if key.is_used %}
+                                    <span class="badge bg-secondary">Использован</span>
+                                    {% else %}
+                                    <span class="badge bg-success">Активен</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <form method="post" style="display: inline;">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="key_id" value="{{ key.id_key }}">
+                                        <button type="submit" name="delete_key" class="btn btn-sm btn-danger"
+                                                onclick="return confirm('Удалить ключ?')">
+                                            Удалить
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">Ключи еще не выдавались</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно для добавления ключа -->
+<div class="modal fade" id="addKeyModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Добавить ключ активации</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <input type="hidden" name="order_item_id" id="orderItemId">
+                    <div class="mb-3">
+                        <label class="form-label">Игра</label>
+                        <input type="text" class="form-control" id="gameName" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Ключ активации *</label>
+                        <input type="text" class="form-control" name="key_code" required 
+                               placeholder="XXXX-XXXX-XXXX-XXXX">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" name="add_key" class="btn btn-primary">Добавить ключ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const addKeyModal = document.getElementById('addKeyModal');
+    
+    addKeyModal.addEventListener('show.bs.modal', function(event) {
+        const button = event.relatedTarget;
+        const orderItemId = button.getAttribute('data-order-item-id');
+        const gameName = button.getAttribute('data-game-name');
+        
+        document.getElementById('orderItemId').value = orderItemId;
+        document.getElementById('gameName').value = gameName;
+    });
+});
+</script>
+{% endblock %}

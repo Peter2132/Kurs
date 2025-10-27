@@ -1,0 +1,376 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <!-- Фильтры -->
+    <div class="col-md-3">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Фильтры</h5>
+            </div>
+            <div class="card-body">
+                <h6>Жанры</h6>
+                {% for genre in genres %}
+                <div class="form-check">
+                    <input class="form-check-input genre-filter" type="checkbox" value="{{ genre.id_genre }}" id="genre{{ genre.id_genre }}">
+                    <label class="form-check-label" for="genre{{ genre.id_genre }}">
+                        {{ genre.genres_name }}
+                    </label>
+                </div>
+                {% endfor %}
+                <hr>
+                <h6>Цена</h6>
+                <div class="mb-3">
+                    <label for="priceMin" class="form-label">От</label>
+                    <input type="range" class="form-range" min="0" max="10000" step="10" id="priceMin">
+                    <output id="priceMinValue">0 ₽</output>
+                </div>
+                <div class="mb-3">
+                    <label for="priceMax" class="form-label">До</label>
+                    <input type="range" class="form-range" min="0" max="10000" step="100" id="priceMax">
+                    <output id="priceMaxValue">10000 ₽</output>
+                </div>
+                <button class="btn btn-primary w-100" onclick="applyFilters()">Применить фильтры</button>
+                <button class="btn btn-outline-secondary w-100 mt-2" onclick="resetFilters()">Сбросить фильтры</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Список игр -->
+    <div class="col-md-9">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Каталог игр</h2>
+            <div class="d-flex align-items-center">
+                <label for="sortSelect" class="me-2">Сортировка:</label>
+                <select class="form-select" id="sortSelect" style="width: auto;">
+                    <option value="popular">По популярности</option>
+                    <option value="price_asc">Цена по возрастанию</option>
+                    <option value="price_desc">Цена по убыванию</option>
+                    <option value="title_asc">Название А-Я</option>
+                    <option value="title_desc">Название Я-А</option>
+                    <option value="rating">По рейтингу</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Индикатор загрузки -->
+        <div id="loadingIndicator" class="text-center d-none">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Загрузка...</span>
+            </div>
+            <p class="mt-2">Загрузка игр...</p>
+        </div>
+
+        <!-- Контейнер для игр -->
+        <div id="gamesContainer" class="row">
+            {% for game in games %}
+            <div class="col-lg-4 col-md-6 mb-4 game-card" 
+                 data-genres="{% for genre in game.genres %}{{ genre.id_genre }}{% if not forloop.last %},{% endif %}{% endfor %}" 
+                 data-price="{{ game.price }}" 
+                 data-rating="{{ game.rating }}" 
+                 data-title="{{ game.title|lower }}">
+                <div class="card h-100">
+                    <img src="{{ game.image_url|default:'https://via.placeholder.com/300x200?text=No+Image' }}" class="card-img-top" alt="{{ game.title }}">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ game.title }}</h5>
+                        <p class="card-text">{{ game.description|truncatewords:15 }}</p>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="h5 mb-0">{{ game.price }} ₽</span>
+                            <span class="badge bg-primary">{{ game.rating }} ★</span>
+                        </div>
+                        <div class="btn-group w-100">
+                            <a href="{% url 'game_detail' game.id_game %}" class="btn btn-outline-primary">Подробнее</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Сообщение о пустом результате -->
+        <div id="noGamesMessage" class="text-center d-none">
+            <div class="alert alert-info">
+                <h4>Игры не найдены</h4>
+                <p>Попробуйте изменить параметры фильтрации</p>
+            </div>
+        </div>
+
+        <!-- Пагинация -->
+        <div id="paginationContainer">
+            {% if games.has_other_pages %}
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if games.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ games.previous_page_number }}">Назад</a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for i in games.paginator.page_range %}
+                    <li class="page-item {% if games.number == i %}active{% endif %}">
+                        <a class="page-link" href="?page={{ i }}">{{ i }}</a>
+                    </li>
+                    {% endfor %}
+                    
+                    {% if games.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ games.next_page_number }}">Вперед</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Текущее состояние фильтров
+let currentFilters = {
+    genres: [],
+    minPrice: 0,
+    maxPrice: 10000,
+    sortBy: 'popular'
+};
+
+// Функция обновления значений цены
+function updatePriceValues() {
+    document.getElementById('priceMinValue').textContent = document.getElementById('priceMin').value + ' ₽';
+    document.getElementById('priceMaxValue').textContent = document.getElementById('priceMax').value + ' ₽';
+}
+
+// Основная функция применения фильтров
+function applyFilters() {
+    // Показываем индикатор загрузки
+    showLoading(true);
+    
+    // Собираем текущие параметры фильтрации
+    const selectedGenres = Array.from(document.querySelectorAll('.genre-filter:checked'))
+        .map(checkbox => parseInt(checkbox.value));
+    
+    const minPrice = parseInt(document.getElementById('priceMin').value);
+    const maxPrice = parseInt(document.getElementById('priceMax').value);
+    const sortBy = document.getElementById('sortSelect').value;
+    
+    console.log('Selected genres:', selectedGenres); // Для отладки
+    
+    // Сохраняем текущие фильтры
+    currentFilters = {
+        genres: selectedGenres,
+        minPrice: minPrice,
+        maxPrice: maxPrice,
+        sortBy: sortBy
+    };
+    
+    // Фильтрация на клиентской стороне
+    filterGamesClientSide(selectedGenres, minPrice, maxPrice, sortBy);
+}
+
+// Функция фильтрации на клиентской стороне
+function filterGamesClientSide(genres, minPrice, maxPrice, sortBy) {
+    const gameCards = document.querySelectorAll('.game-card');
+    let visibleCount = 0;
+    
+    console.log('Filtering with genres:', genres); // Для отладки
+    
+    gameCards.forEach(card => {
+        const cardPrice = parseInt(card.getAttribute('data-price'));
+        const cardRating = parseFloat(card.getAttribute('data-rating'));
+        const cardTitle = card.getAttribute('data-title');
+        const cardGenresString = card.getAttribute('data-genres');
+        const cardGenres = cardGenresString ? cardGenresString.split(',').map(Number) : [];
+        
+        console.log('Card genres:', cardGenres, 'for game:', cardTitle); // Для отладки
+        
+        // Проверка цены
+        const priceMatch = cardPrice >= minPrice && cardPrice <= maxPrice;
+        
+        // Проверка жанров (если выбраны жанры)
+        const genreMatch = genres.length === 0 || 
+                          genres.some(genre => cardGenres.includes(genre));
+        
+        console.log('Price match:', priceMatch, 'Genre match:', genreMatch); // Для отладки
+        
+        // Показываем/скрываем карточку
+        if (priceMatch && genreMatch) {
+            card.style.display = 'block';
+            visibleCount++;
+        } else {
+            card.style.display = 'none';
+        }
+    });
+    
+    console.log('Visible games:', visibleCount); // Для отладки
+    
+    // Сортировка видимых элементов
+    sortVisibleGames(sortBy);
+    
+    // Показываем/скрываем сообщение о пустом результате
+    toggleNoGamesMessage(visibleCount === 0);
+    
+    // Скрываем индикатор загрузки
+    setTimeout(() => showLoading(false), 300);
+}
+
+// Функция сортировки видимых игр
+function sortVisibleGames(sortBy) {
+    const container = document.getElementById('gamesContainer');
+    const visibleCards = Array.from(container.querySelectorAll('.game-card'))
+        .filter(card => card.style.display !== 'none');
+    
+    // Сортируем карточки согласно выбранному критерию
+    visibleCards.sort((a, b) => {
+        switch (sortBy) {
+            case 'price_asc':
+                return parseInt(a.getAttribute('data-price')) - parseInt(b.getAttribute('data-price'));
+            
+            case 'price_desc':
+                return parseInt(b.getAttribute('data-price')) - parseInt(a.getAttribute('data-price'));
+            
+            case 'title_asc':
+                return a.getAttribute('data-title').localeCompare(b.getAttribute('data-title'));
+            
+            case 'title_desc':
+                return b.getAttribute('data-title').localeCompare(a.getAttribute('data-title'));
+            
+            case 'rating':
+                return parseFloat(b.getAttribute('data-rating')) - parseFloat(a.getAttribute('data-rating'));
+            
+            case 'popular':
+            default:
+                // По умолчанию - порядок изначальной загрузки
+                return Array.from(container.children).indexOf(a) - Array.from(container.children).indexOf(b);
+        }
+    });
+    
+    // Переставляем карточки в DOM
+    visibleCards.forEach(card => {
+        container.appendChild(card);
+    });
+}
+
+// Функция сброса фильтров
+function resetFilters() {
+    // Сброс чекбоксов жанров
+    document.querySelectorAll('.genre-filter').forEach(checkbox => {
+        checkbox.checked = false;
+    });
+    
+    // Сброс ценовых диапазонов
+    document.getElementById('priceMin').value = 0;
+    document.getElementById('priceMax').value = 10000;
+    updatePriceValues();
+    
+    // Сброс сортировки
+    document.getElementById('sortSelect').value = 'popular';
+    
+    // Применяем сброшенные фильтры
+    applyFilters();
+}
+
+// Функция показа/скрытия индикатора загрузки
+function showLoading(show) {
+    const loadingIndicator = document.getElementById('loadingIndicator');
+    const gamesContainer = document.getElementById('gamesContainer');
+    
+    if (show) {
+        loadingIndicator.classList.remove('d-none');
+        gamesContainer.style.opacity = '0.5';
+    } else {
+        loadingIndicator.classList.add('d-none');
+        gamesContainer.style.opacity = '1';
+    }
+}
+
+// Функция показа/скрытия сообщения об отсутствии игр
+function toggleNoGamesMessage(show) {
+    const noGamesMessage = document.getElementById('noGamesMessage');
+    const paginationContainer = document.getElementById('paginationContainer');
+    
+    if (show) {
+        noGamesMessage.classList.remove('d-none');
+        paginationContainer.style.display = 'none';
+    } else {
+        noGamesMessage.classList.add('d-none');
+        paginationContainer.style.display = 'block';
+    }
+}
+
+// Инициализация после загрузки страницы
+document.addEventListener('DOMContentLoaded', function() {
+    // Обновляем значения цен
+    updatePriceValues();
+    
+    // Обработчики для ползунков цены
+    document.getElementById('priceMin').addEventListener('input', updatePriceValues);
+    document.getElementById('priceMax').addEventListener('input', updatePriceValues);
+    
+    // Обработчики для чекбоксов жанров
+    document.querySelectorAll('.genre-filter').forEach(checkbox => {
+        checkbox.addEventListener('change', function(event) {
+            event.preventDefault();
+            applyFilters();
+        });
+    });
+    
+    document.getElementById('sortSelect').addEventListener('change', applyFilters);
+    
+    // Дебаунс для ползунков цены
+    let priceTimeout;
+    document.getElementById('priceMin').addEventListener('input', function() {
+        clearTimeout(priceTimeout);
+        priceTimeout = setTimeout(applyFilters, 500);
+    });
+    
+    document.getElementById('priceMax').addEventListener('input', function() {
+        clearTimeout(priceTimeout);
+        priceTimeout = setTimeout(applyFilters, 500);
+    });
+});
+
+function showAlert(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999;';
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.body.appendChild(alertDiv);
+    
+    setTimeout(() => alertDiv.remove(), 3000);
+}
+</script>
+
+<style>
+.game-card {
+    transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.game-card:hover {
+    transform: translateY(-5px);
+}
+
+#loadingIndicator {
+    transition: opacity 0.3s ease;
+}
+
+#gamesContainer {
+    transition: opacity 0.3s ease;
+}
+
+.form-range {
+    cursor: pointer;
+}
+
+.form-range::-webkit-slider-thumb {
+    background: #007bff;
+}
+
+.form-range::-moz-range-thumb {
+    background: #007bff;
+}
+</style>
+{% endblock %}

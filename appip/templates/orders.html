@@ -1,0 +1,334 @@
+{% extends 'base.html' %}
+
+{% block title %}Мои заказы - BuyGames{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Мои заказы</h1>
+        <a href="{% url 'games' %}" class="btn btn-outline-primary">
+            <i class="bi bi-arrow-left"></i> Вернуться к покупкам
+        </a>
+    </div>
+
+    {% if orders %}
+    <div class="row">
+        <div class="col-12">
+            {% for order in orders %}
+            <div class="card mb-4">
+                <div class="card-header bg-light">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Заказ #{{ order.id_order }}</h5>
+                        
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Дата заказа:</strong> {{ order.ordercreated_at|date:"d.m.Y H:i" }}</p>
+                            <p><strong>Сумма заказа:</strong> {{ order.total_cost }} ₽</p>
+                            <p><strong>Статус:</strong> 
+                                <span class="badge bg-success">Оплачено</span>
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Количество товаров:</strong> {{ order.orderitems_set.count }}</p>
+                            <p><strong>Способ оплаты:</strong> Банковская карта</p>
+                            <p><strong>Email:</strong> {{ request.session.user_login }}</p>
+                        </div>
+                    </div>
+
+                    <hr>
+                    
+                    <h6>Состав заказа:</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Игра</th>
+                                    <th>Цена</th>
+                                    <th>Дата активации</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order.orderitems_set.all %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <img src="{{ item.game.image_url|default:'https://via.placeholder.com/300x200?text=No+Image' }}" 
+                                                class="rounded me-2" 
+                                                style="width: 40px; height: 50px; object-fit: cover;" 
+                                                alt="{{ item.game.title }}">
+                                            <div>
+                                                <strong>{{ item.game.title }}</strong>
+                                                <br>
+                                                <small class="text-muted">{{ item.game.developer.developers_name }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ item.price_at_time_of_purchase }} ₽</td>
+                                    <td>{{ order.ordercreated_at|date:"d.m.Y" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <div>
+                            <strong>Итого: {{ order.total_cost }} ₽</strong>
+                        </div>
+                        <div>
+                            <button class="btn btn-outline-primary btn-sm" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#orderModal{{ order.id_order }}">
+                                <i class="bi bi-receipt"></i> Детали заказа
+                            </button>
+                            <a href="{% url 'download_receipt' order.id_order %}" class="btn btn-outline-success btn-sm">
+                                <i class="bi bi-download"></i> Скачать чек
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Модальное окно для деталей заказа -->
+            <div class="modal fade" id="orderModal{{ order.id_order }}" tabindex="-1">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Детали заказа #{{ order.id_order }}</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6>Информация о заказе</h6>
+                                    <p><strong>Номер заказа:</strong> #{{ order.id_order }}</p>
+                                    <p><strong>Дата:</strong> {{ order.ordercreated_at|date:"d.m.Y H:i" }}</p>
+                                    <p><strong>Сумма:</strong> {{ order.total_cost }} ₽</p>
+                                    <p><strong>Статус:</strong> <span class="badge bg-success">Завершен</span></p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>Информация о покупателе</h6>
+                                    <p><strong>Имя:</strong> {{ request.session.user_name }}</p>
+                                    <p><strong>Email:</strong> {{ request.session.user_login }}</p>
+                                    <p><strong>Способ оплаты:</strong> Банковская карта</p>
+                                </div>
+                            </div>
+
+                            <hr>
+
+                           <h6>Ключи активации:</h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Игра</th>
+                                            <th>Ключ активации</th>
+                                            <th>Статус</th>
+                                           
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for item in order.orderitems_set.all %}
+                                        <tr>
+                                            <td>{{ item.game.title }}</td>
+                                            <td>
+                                                {% if item.activationkeys_set.all %}
+                                                    {% for key in item.activationkeys_set.all %}
+                                                        {% if key.is_used %}
+                                                            <code class="bg-secondary p-1 rounded text-light">Использован</code>
+                                                        {% else %}
+                                                            <code class="bg-success p-1 rounded text-light">{{ key.key_code }}</code>
+                                                            <button class="btn btn-sm btn-outline-secondary ms-2" 
+                                                                    onclick="copyKey('{{ key.key_code }}')">
+                                                                <i class="bi bi-clipboard"></i>
+                                                            </button>
+                                                        {% endif %}
+                                                    {% endfor %}
+                                                {% else %}
+                                                    <span class="text-muted">Ожидание выдачи ключа</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if item.activationkeys_set.all %}
+                                                    {% for key in item.activationkeys_set.all %}
+                                                        {% if key.is_used %}
+                                                            <span class="badge bg-secondary">Использован</span>
+                                                        {% else %}
+                                                            <span class="badge bg-success">Активен</span>
+                                                        {% endif %}
+                                                    {% endfor %}
+                                                {% else %}
+                                                    <span class="badge bg-warning">В обработке</span>
+                                                {% endif %}
+                                            </td>
+                                            
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <div class="mb-4">
+            <i class="bi bi-bag display-1 text-muted"></i>
+        </div>
+        <h3 class="text-muted mb-3">У вас пока нет заказов</h3>
+        <p class="text-muted mb-4">Совершите первую покупку и она появится здесь</p>
+        <div class="d-flex justify-content-center gap-3">
+            <a href="{% url 'games' %}" class="btn btn-primary btn-lg">
+                <i class="bi bi-search"></i> Перейти к каталогу
+            </a>
+            <a href="{% url 'cart' %}" class="btn btn-outline-primary btn-lg">
+                <i class="bi bi-cart"></i> Корзина
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function copyKey(key) {
+    // Проверяем, что ключ не пустой и не "Использован"
+    if (key && key !== 'Использован' && key !== 'XXXX-XXXX-XXXX-XXXX') {
+        navigator.clipboard.writeText(key).then(() => {
+            // Создаем временное уведомление
+            const alert = document.createElement('div');
+            alert.className = 'alert alert-success position-fixed';
+            alert.style.cssText = `
+                top: 100px;
+                right: 20px;
+                z-index: 1050;
+                min-width: 200px;
+            `;
+            alert.innerHTML = 'Ключ скопирован в буфер обмена!';
+            
+            document.body.appendChild(alert);
+            
+            setTimeout(() => {
+                if (alert.parentNode) {
+                    alert.remove();
+                }
+            }, 2000);
+        }).catch(err => {
+            console.error('Ошибка копирования:', err);
+        });
+    }
+}
+
+
+function setActiveOrderForReceipt(orderId) {
+    if (typeof setActiveOrder === 'function') {
+        setActiveOrder(orderId);
+        showReceiptNotification(orderId);
+    }
+}
+
+function showReceiptNotification(orderId) {
+    const notification = document.createElement('div');
+    notification.className = 'hotkey-notification';
+    notification.innerHTML = `
+        <div class="d-flex align-items-center">
+            <i class="bi bi-receipt me-2"></i>
+            <span>Заказ #${orderId} выбран для скачивания чека (G+D)</span>
+        </div>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.remove();
+        }
+    }, 3000);
+}
+
+
+// Анимация появления модальных окон
+document.addEventListener('DOMContentLoaded', function() {
+    // Получаем orderId из data-атрибута
+    const firstOrderElement = document.querySelector('[data-first-order]');
+    if (firstOrderElement) {
+        const orderId = firstOrderElement.getAttribute('data-first-order');
+        setActiveOrderForReceipt(orderId);
+    }
+    
+    // Обработчики для кнопок деталей заказа
+    document.querySelectorAll('[data-bs-toggle="modal"]').forEach(button => {
+        button.addEventListener('click', function() {
+            const orderId = this.getAttribute('data-bs-target').replace('#orderModal', '');
+            setActiveOrderForReceipt(orderId);
+        });
+    });
+});
+</script>
+
+<style>
+.order-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.order-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.badge {
+    font-size: 0.8rem;
+}
+
+.table th {
+    border-top: none;
+    font-weight: 600;
+    color: #6c757d;
+}
+
+.modal-content {
+    border: none;
+    border-radius: 12px;
+}
+
+.alert.position-fixed {
+    animation: slideInRight 0.3s ease;
+}
+
+@keyframes slideInRight {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+/* Адаптивность для мобильных устройств */
+@media (max-width: 768px) {
+    .card-header .d-flex {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+    
+    .card-body .row > div {
+        margin-bottom: 1rem;
+    }
+    
+    .table-responsive {
+        font-size: 0.9rem;
+    }
+}
+</style>
+{% endblock %}

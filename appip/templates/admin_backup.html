@@ -1,0 +1,281 @@
+{% extends 'admin_panel.html' %}
+
+{% block title %}Резервное копирование - Админка{% endblock %}
+
+{% block admin_title %}Управление резервными копиями{% endblock %}
+
+{% block admin_breadcrumbs %}
+<li class="breadcrumb-item active">Резервное копирование</li>
+{% endblock %}
+
+{% block admin_content %}
+<div class="row">
+    <div class="col-md-8">
+        <!-- Список резервных копий -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Резервные копии</h5>
+            </div>
+            <div class="card-body">
+                {% if backups %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Имя файла</th>
+                                <th>Размер</th>
+                                <th>Дата создания</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for backup in backups %}
+                            <tr>
+                                <td>
+                                    <i class="bi bi-file-earmark-zip text-primary me-2"></i>
+                                    {{ backup.filename }}
+                                </td>
+                                <td>{{ backup.size_mb }} MB</td>
+                                <td>{{ backup.created_at|date:"d.m.Y H:i" }}</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{% url 'download_backup' backup.filename %}" 
+                                           class="btn btn-outline-primary" title="Скачать">
+                                            <i class="bi bi-download"></i>
+                                        </a>
+                                        
+                                        <!-- Кнопка восстановления с выбором режима -->
+                                        <button type="button" class="btn btn-outline-warning" 
+                                                title="Восстановить"
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#restoreModal"
+                                                data-filename="{{ backup.filename }}">
+                                            <i class="bi bi-arrow-clockwise"></i>
+                                        </button>
+                                        
+                                        <form method="POST" class="d-inline"
+                                              onsubmit="return confirm('Удалить эту резервную копию?')">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="backup_filename" value="{{ backup.filename }}">
+                                            <button type="submit" name="delete_backup" 
+                                                    class="btn btn-outline-danger" title="Удалить">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-inbox display-1 text-muted"></i>
+                    <p class="text-muted mt-3">Резервные копии отсутствуют</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <!-- Создание резервной копии -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Создание резервной копии</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">
+                    Создайте полную резервную копию базы данных и медиафайлов.
+                </p>
+                
+                <form method="POST">
+                    {% csrf_token %}
+                    <button type="submit" name="create_backup" class="btn btn-primary w-100">
+                        <i class="bi bi-plus-circle me-2"></i> Создать резервную копию
+                    </button>
+                </form>
+                
+                <div class="mt-3">
+                    <small class="text-muted">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Будет сохранено: пользователи, игры, заказы, отзывы и все медиафайлы.
+                    </small>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Информация -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Информация</h5>
+            </div>
+            <div class="card-body">
+                <h6>Рекомендации по резервному копированию:</h6>
+                <ul class="small">
+                    <li>Создавайте резервные копии перед обновлением системы</li>
+                    <li>Храните копии в безопасном месте</li>
+                    <li>Регулярно создавайте новые копии</li>
+                    <li>Проверяйте целостность резервных копий</li>
+                </ul>
+                
+                <h6 class="mt-3">Что сохраняется:</h6>
+                <ul class="small">
+                    <li>Все данные пользователей</li>
+                    <li>Каталог игр и информация о них</li>
+                    <li>Заказы и история покупок</li>
+                    <li>Отзывы и рейтинги</li>
+                    <li>Все загруженные изображения</li>
+                    <li>Логи активности</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно восстановления с выбором режима -->
+<div class="modal fade" id="restoreModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Восстановление из резервной копии</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="restoreForm">
+                {% csrf_token %}
+                <input type="hidden" name="backup_filename" id="restoreFilename">
+                
+                <div class="modal-body">
+                    <!-- Выбор режима восстановления -->
+                    <div class="mb-3">
+                        <label class="form-label">Режим восстановления:</label>
+                        <select name="restore_mode" class="form-select" id="restoreMode">
+                            <option value="missing">Только отсутствующие данные (безопасно)</option>
+                            <option value="skip_existing">Пропускать существующие</option>
+                            <option value="full">Полное восстановление (опасно!)</option>
+                        </select>
+                    </div>
+
+                    <!-- Предупреждение для полного восстановления -->
+                    <div id="fullRestoreWarning" class="alert alert-danger d-none">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="confirm_danger" value="yes" id="confirmDanger">
+                            <label class="form-check-label" for="confirmDanger">
+                                <strong>⚠️ ВНИМАНИЕ: Все текущие данные будут УДАЛЕНЫ и заменены данными из резервной копии!</strong>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Информация о выбранном режиме -->
+                    <div id="modeInfo">
+                        <div id="missingInfo" class="alert alert-info">
+                            <strong>Только отсутствующие данные:</strong><br>
+                            Будут добавлены только те записи, которых нет в текущей базе данных. Существующие данные не будут затронуты.
+                        </div>
+                        <div id="skipInfo" class="alert alert-warning d-none">
+                            <strong>Пропускать существующие:</strong><br>
+                            Будут добавлены только новые записи. Существующие записи останутся без изменений.
+                        </div>
+                        <div id="fullInfo" class="alert alert-danger d-none">
+                            <strong>Полное восстановление:</strong><br>
+                            Все текущие данные будут удалены и заменены данными из резервной копии. Используйте с осторожностью!
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" name="restore_backup" class="btn btn-warning" id="confirmRestoreBtn">
+                        Восстановить
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const restoreModal = document.getElementById('restoreModal');
+    const restoreMode = document.getElementById('restoreMode');
+    const fullRestoreWarning = document.getElementById('fullRestoreWarning');
+    const confirmRestoreBtn = document.getElementById('confirmRestoreBtn');
+    const confirmDanger = document.getElementById('confirmDanger');
+    
+    // Элементы информации о режимах
+    const missingInfo = document.getElementById('missingInfo');
+    const skipInfo = document.getElementById('skipInfo');
+    const fullInfo = document.getElementById('fullInfo');
+
+    // Обработчик открытия модального окна
+    if (restoreModal) {
+        restoreModal.addEventListener('show.bs.modal', function(event) {
+            const button = event.relatedTarget;
+            const filename = button.getAttribute('data-filename');
+            document.getElementById('restoreFilename').value = filename;
+            
+            // Сброс состояния при открытии
+            restoreMode.value = 'missing';
+            fullRestoreWarning.classList.add('d-none');
+            confirmDanger.checked = false;
+            updateModeInfo('missing');
+            updateRestoreButton();
+        });
+    }
+
+    // Обработчик изменения режима восстановления
+    if (restoreMode) {
+        restoreMode.addEventListener('change', function() {
+            const mode = this.value;
+            
+            if (mode === 'full') {
+                fullRestoreWarning.classList.remove('d-none');
+            } else {
+                fullRestoreWarning.classList.add('d-none');
+                confirmDanger.checked = false;
+            }
+            
+            updateModeInfo(mode);
+            updateRestoreButton();
+        });
+    }
+
+    // Обработчик галочки подтверждения
+    if (confirmDanger) {
+        confirmDanger.addEventListener('change', updateRestoreButton);
+    }
+
+    // Функция обновления информации о режиме
+    function updateModeInfo(mode) {
+        missingInfo.classList.add('d-none');
+        skipInfo.classList.add('d-none');
+        fullInfo.classList.add('d-none');
+        
+        if (mode === 'missing') {
+            missingInfo.classList.remove('d-none');
+        } else if (mode === 'skip_existing') {
+            skipInfo.classList.remove('d-none');
+        } else if (mode === 'full') {
+            fullInfo.classList.remove('d-none');
+        }
+    }
+
+    // Функция обновления состояния кнопки восстановления
+    function updateRestoreButton() {
+        if (restoreMode.value === 'full' && !confirmDanger.checked) {
+            confirmRestoreBtn.disabled = true;
+            confirmRestoreBtn.title = 'Требуется подтверждение для полного восстановления';
+        } else {
+            confirmRestoreBtn.disabled = false;
+            confirmRestoreBtn.title = '';
+        }
+    }
+
+    // Инициализация
+    updateModeInfo('missing');
+    updateRestoreButton();
+});
+</script>
+{% endblock %}

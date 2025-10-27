@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}BuyGames - Магазин игр{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        .game-card {
+            transition: transform 0.2s;
+            height: 100%;
+        }
+        .game-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+        .hero-section {
+            background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('/media/games/main.jpg');
+            background-size: cover;
+            background-position: center;
+            color: white;
+            padding: 100px 0;
+            margin-bottom: 40px;
+        }
+        
+        /* Стили для сообщений */
+        .alert {
+            margin-bottom: 20px;
+        }
+        
+        /* Стиль для уведомления о горячих клавишах */
+        .hotkey-notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1060;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            animation: slideInRight 0.3s ease;
+        }
+        
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .hotkey-help {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1070;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 90%;
+        }
+        
+        .hotkey-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1060;
+        }
+    </style>
+</head>
+<body data-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}">
+    <!-- Навигационная панель -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="{% url 'home' %}">🎮 BuyGames</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'home' %}">Главная</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'games' %}">Каталог игр</a>
+                    </li>
+                    
+                    {% if user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'wishlist' %}">Список желаемого</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'cart' %}">Корзина</a>
+                    </li>
+                    {% endif %}
+                </ul>
+                <form class="d-flex me-2" method="GET" action="{% url 'search' %}">
+                    <input class="form-control me-2" type="search" placeholder="Поиск игр..." name="q">
+                    <button class="btn btn-outline-light" type="submit">Найти</button>
+                </form>
+                <ul class="navbar-nav">
+                    {% if user.is_authenticated %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            👤 {{ user.name }}
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{% url 'profile' %}">Профиль</a></li>
+                            <li><a class="dropdown-item" href="{% url 'wishlist' %}">Список желаемого</a></li>
+                            <li><a class="dropdown-item" href="{% url 'cart' %}">Корзина</a></li>
+                            <li><a class="dropdown-item" href="{% url 'orders' %}">Мои покупки</a></li>
+                            {% if request.session.user_role_id == 1 or request.session.user_role_id == 3 %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{% url 'admin_dashboard' %}">Панель управления</a></li>
+                            {% endif %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{% url 'logout' %}">Выйти</a></li>
+                        </ul>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'login' %}">Войти</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'register' %}">Регистрация</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Основное содержимое -->
+    <main class="container mt-4">
+        <!-- Отображение сообщений -->
+        {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <!-- Футер -->
+    <footer class="bg-dark text-light mt-5 py-4">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4">
+                    <h5>BuyGames</h5>
+                    <p>Лучший магазин игр для настоящих геймеров</p>
+                </div>
+                <div class="col-md-4">
+                    <h5>Ссылки</h5>
+                    <ul class="list-unstyled">
+                        <li><a href="{% url 'home' %}" class="text-light">Главная</a></li>
+                        <li><a href="{% url 'games' %}" class="text-light">Каталог игр</a></li>
+                        
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h5>Контакты</h5>
+                    <p>Email: info@buygames.ru</p>
+                    <p>Телефон: +7 (999) 123-45-67</p>
+                </div>
+            </div>
+            <div class="text-center mt-3">
+                <p>&copy; 2025 BuyGames. Все права защищены.</p>
+                <small class="text-muted">Используйте <kbd>F1</kbd> для просмотра горячих клавиш</small>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- JavaScript для горячих клавиш -->
+   <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        let activeOrderId = null;
+        
+        // Функция для показа уведомления
+        function showHotkeyNotification(message) {
+            // Удаляем предыдущее уведомление
+            const existingNotification = document.querySelector('.hotkey-notification');
+            if (existingNotification) {
+                existingNotification.remove();
+            }
+            
+            // Создаем новое уведомление
+            const notification = document.createElement('div');
+            notification.className = 'hotkey-notification';
+            notification.innerHTML = `
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-keyboard me-2"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // Автоматически скрываем через 3 секунды
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.remove();
+                }
+            }, 3000);
+        }
+        
+        // Функция для показа справки по горячим клавишам
+        function showHotkeyHelp() {
+            // Создаем оверлей
+            const overlay = document.createElement('div');
+            overlay.className = 'hotkey-overlay';
+            
+            // Создаем модальное окно с горячими клавишами
+            const helpModal = document.createElement('div');
+            helpModal.className = 'hotkey-help';
+            helpModal.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="mb-0">🎮 Горячие клавиши</h4>
+                    <button type="button" class="btn-close" onclick="closeHotkeyHelp()"></button>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Навигация</h6>
+                        <div class="mb-2"><kbd>G</kbd> + <kbd>H</kbd> - Главная</div>
+                        <div class="mb-2"><kbd>G</kbd> + <kbd>I</kbd> - Каталог игр</div>
+                        <div class="mb-2"><kbd>G</kbd> + <kbd>W</kbd> - Список желаемого</div>
+                        <div class="mb-2"><kbd>G</kbd> + <kbd>C</kbd> - Корзина</div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Профиль и заказы</h6>
+                        <div class="mb-2"><kbd>G</kbd> + <kbd>P</kbd> - Профиль</div>
+                        <div class="mb-2"><kbd>G</kbd> + <kbd>O</kbd> - Мои заказы</div>
+                        <div class="mb-2"><kbd>G</kbd> + <kbd>S</kbd> - Поиск</div>
+                        <div class="mb-2"><kbd>G</kbd> + <kbd>D</kbd> - Скачать чек</div>
+                    </div>
+                </div>
+                <div class="mt-3 text-center">
+                    <small class="text-muted">Нажмите <kbd>Esc</kbd> или кликните вне окна для закрытия</small>
+                </div>
+            `;
+            
+            document.body.appendChild(overlay);
+            document.body.appendChild(helpModal);
+            
+            // Закрытие по клику на оверлей
+            overlay.addEventListener('click', closeHotkeyHelp);
+            
+            // Закрытие по Escape
+            document.addEventListener('keydown', function closeOnEscape(e) {
+                if (e.key === 'Escape') {
+                    closeHotkeyHelp();
+                    document.removeEventListener('keydown', closeOnEscape);
+                }
+            });
+        }
+        
+        // Функция для закрытия справки
+        function closeHotkeyHelp() {
+            const overlay = document.querySelector('.hotkey-overlay');
+            const helpModal = document.querySelector('.hotkey-help');
+            
+            if (overlay) overlay.remove();
+            if (helpModal) helpModal.remove();
+        }
+        
+        // Получаем данные из data-атрибутов
+        const isAuthenticated = document.body.getAttribute('data-authenticated') === 'true';
+        const urls = {
+            home: "/",
+            games: "/games/",
+            wishlist: "/wishlist/",
+            cart: "/cart/",
+            profile: "/profile/",
+            orders: "/orders/",
+            download_receipt: "/orders/receipt/",
+            admin_panel: "/admin-panel/"  // Добавляем URL для админ-панели
+        };
+        
+        // Получаем активный заказ из data-атрибута
+        const activeOrderFromData = document.body.getAttribute('data-active-order');
+        if (activeOrderFromData) {
+            activeOrderId = activeOrderFromData;
+        }
+        
+        // Обработчик глобальных горячих клавиш
+        let gKeyPressed = false;
+        
+        document.addEventListener('keydown', function(e) {
+            // Отлавливаем нажатие G для комбинаций
+            if (e.key.toLowerCase() === 'g' && !gKeyPressed) {
+                gKeyPressed = true;
+                setTimeout(() => {
+                    gKeyPressed = false;
+                }, 2000); // Сбрасываем через 2 секунды
+                return;
+            }
+            
+            // Обрабатываем комбинации с G
+            if (gKeyPressed) {
+                e.preventDefault();
+                
+                switch(e.key.toLowerCase()) {
+                    case 'h': // Главная
+                        window.location.href = urls.home;
+                        showHotkeyNotification('Переход на главную страницу');
+                        break;
+                        
+                    case 'i': // Игры
+                        window.location.href = urls.games;
+                        showHotkeyNotification('Переход в каталог игр');
+                        break;
+                        
+                    case 'w': // Wishlist
+                        if (isAuthenticated) {
+                            window.location.href = urls.wishlist;
+                            showHotkeyNotification('Переход в список желаемого');
+                        } else {
+                            showHotkeyNotification('Войдите в систему для доступа к списку желаемого');
+                        }
+                        break;
+                        
+                    case 'c': // Cart
+                        if (isAuthenticated) {
+                            window.location.href = urls.cart;
+                            showHotkeyNotification('Переход в корзину');
+                        } else {
+                            showHotkeyNotification('Войдите в систему для доступа к корзине');
+                        }
+                        break;
+                        
+                    case 'p': // Profile
+                        if (isAuthenticated) {
+                            window.location.href = urls.profile;
+                            showHotkeyNotification('Переход в профиль');
+                        } else {
+                            showHotkeyNotification('Войдите в систему для доступа к профилю');
+                        }
+                        break;
+                        
+                    case 'o': // Orders
+                        if (isAuthenticated) {
+                            window.location.href = urls.orders;
+                            showHotkeyNotification('Переход к моим заказам');
+                        } else {
+                            showHotkeyNotification('Войдите в систему для просмотра заказов');
+                        }
+                        break;
+                        
+                    case 's': // Search
+                        document.querySelector('input[name="q"]')?.focus();
+                        showHotkeyNotification('Фокус на поиске');
+                        break;
+                        
+                    case 'd': // Download receipt
+                        if (isAuthenticated && activeOrderId) {
+                            window.location.href = urls.download_receipt + activeOrderId + '/';
+                            showHotkeyNotification('Скачивание чека');
+                        } else {
+                            showHotkeyNotification('Перейдите к заказу для скачивания чека');
+                        }
+                        break;
+
+                    case 'a': // Admin panel (новая горячая клавиша)
+                        if (isAuthenticated) {
+                            window.location.href = urls.admin_panel;
+                            showHotkeyNotification('Переход в панель управления');
+                        } else {
+                            showHotkeyNotification('Войдите в систему для доступа к панели управления');
+                        }
+                        break;
+                }
+                
+                gKeyPressed = false; // Сбрасываем после использования
+            }
+            
+            // Отдельные горячие клавиши
+            switch(e.key) {
+                case 'F1':
+                    e.preventDefault();
+                    showHotkeyHelp();
+                    break;
+                    
+                case 'Escape':
+                    closeHotkeyHelp();
+                    break;
+            }
+        });
+        
+        // Функция для установки активного заказа (вызывается из orders.html)
+        window.setActiveOrder = function(orderId) {
+            activeOrderId = orderId;
+        };
+        
+        // Глобальная функция для закрытия справки
+        window.closeHotkeyHelp = closeHotkeyHelp;
+    });
+</script>
+    
+    {% block scripts %}
+    {% endblock %}
+</body>
+</html>
