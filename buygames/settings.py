@@ -25,7 +25,8 @@ SECRET_KEY = 'django-insecure-79-$psv@_1d5jp9l*k=5rr2r-n*@43$k6^=-8ud=vaj21694z1
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+# Добавьте это в ALLOWED_HOSTS для Docker
+ALLOWED_HOSTS = ['localhost', '127.0.0.1', '0.0.0.0', 'host.docker.internal']
 
 
 # Application definition
@@ -79,13 +80,15 @@ WSGI_APPLICATION = 'buygames.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'HOST': 'host.docker.internal',
-        'PORT': '5432', 
-        'NAME': 'magasigr',          
-        'USER': 'postgres',          
-        'PASSWORD': '1'     
+        'HOST': os.environ.get('DATABASE_HOST', 'localhost'),
+        'PORT': os.environ.get('DATABASE_PORT', '5432'),
+        'NAME': os.environ.get('POSTGRES_DB', 'magasigr'),
+        'USER': os.environ.get('POSTGRES_USER', 'postgres'),
+        'PASSWORD': os.environ.get('POSTGRES_PASSWORD', '1'),
     }
 }
+
+
 
 
 

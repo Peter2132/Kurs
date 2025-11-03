@@ -1,0 +1,21 @@
+{
+  "created_at": "20251030_192156",
+  "database": "PostgreSQL",
+  "version": "1.0",
+  "models_backed_up": [
+    "roles",
+    "users",
+    "developers",
+    "genres",
+    "games",
+    "gamegenres",
+    "systemrequirements",
+    "reviews",
+    "wishlists",
+    "cart",
+    "orders",
+    "orderitems",
+    "activationkeys",
+    "useractivitylog"
+  ]
+}

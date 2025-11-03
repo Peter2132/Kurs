@@ -1830,8 +1830,24 @@ def admin_logs(request):
     if date_to:
         logs = logs.filter(created_at__date__lte=date_to)
     
+    # Обработка удаления всех логов
+    if request.method == 'POST' and 'delete_all_logs' in request.POST:
+        try:
+            # Получаем количество логов до удаления
+            logs_count = logs.count()
+            
+            # Удаляем все логи
+            logs.delete()
+            
+            messages.success(request, f'Все логи успешно удалены ({logs_count} записей)')
+            return redirect('admin_logs')
+            
+        except Exception as e:
+            messages.error(request, f'Ошибка при удалении логов: {str(e)}')
+            return redirect('admin_logs')
+    
     # Пагинация
-    paginator = Paginator(logs, 50)  # 50 записей на страницу
+    paginator = Paginator(logs, 50)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
     
@@ -1842,7 +1858,8 @@ def admin_logs(request):
         'active_tab': 'logs',
         'logs': page_obj,
         'users': users,
-        'action_choices': UserActivityLog.ACTION_CHOICES
+        'action_choices': UserActivityLog.ACTION_CHOICES,
+        'total_logs_count': logs.count()
     }
     
     return render(request, 'admin_logs.html', context)
