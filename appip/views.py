@@ -1677,7 +1677,7 @@ def remove_from_cart(request, game_id):
         return Response({'error': str(e)}, status=500)
 
 @api_view(['POST'])
-@login_required
+
 def create_order(request):
     user_id = request.session.get('user_id')
     if not user_id:

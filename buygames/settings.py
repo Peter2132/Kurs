@@ -80,11 +80,11 @@ WSGI_APPLICATION = 'buygames.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'HOST': os.environ.get('DATABASE_HOST', 'localhost'),
-        'PORT': os.environ.get('DATABASE_PORT', '5432'),
-        'NAME': os.environ.get('POSTGRES_DB', 'magasigr'),
-        'USER': os.environ.get('POSTGRES_USER', 'postgres'),
-        'PASSWORD': os.environ.get('POSTGRES_PASSWORD', '1'),
+        'HOST': 'localhost',
+        'PORT':  '5432',
+        'NAME': 'magasigr',
+        'USER': 'postgres',
+        'PASSWORD': '1',
     }
 }
 

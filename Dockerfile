@@ -1,18 +1,32 @@
-FROM python:3.11
 
-ENV PYTHONDONTWRITEBYTECODE 1
-ENV PYTHONUNBUFFERED 1
+FROM python:3.10-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ENV DJANGO_SETTINGS_MODULE=buygames.settings
 
 WORKDIR /app
 
-# Установка зависимостей для PostgreSQL
+
 RUN apt-get update && apt-get install -y \
-    postgresql-client \
+    gcc \
+    libpq-dev \
     && rm -rf /var/lib/apt/lists/*
+
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+
 COPY . .
 
-CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+
+RUN useradd -m -s /bin/bash appuser && chown -R appuser:appuser /app
+USER appuser
+
+
+RUN python manage.py collectstatic --noinput
+
+EXPOSE 8000
+
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "buygames.wsgi:application"]

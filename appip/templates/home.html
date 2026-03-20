@@ -4,8 +4,8 @@
 <!-- Герой секция -->
 <section class="hero-section text-center">
     <div class="container">
-        <h1 class="display-4 mb-4">Добро пожаловать в BuyGames</h1>
-        <p class="lead mb-4">Крупнейший магазин компьютерных игр!</p>
+        <h1 class="display-4 mb-4">Добро пожаловать в магазин!</h1>
+        <p class="lead mb-4"></p>
         <a href="{% url 'games' %}" class="btn btn-primary btn-lg">Перейти к каталогу</a>
     </div>
 </section>
@@ -13,7 +13,7 @@
 <!-- Популярные игры -->
 <section class="mb-5">
     <div class="container">
-        <h2 class="mb-4">Популярные игры</h2>
+        <h2 class="mb-4">Популярные товары</h2>
         <div class="row">
             {% for game in popular_games %}
             <div class="col-md-4 mb-4">
