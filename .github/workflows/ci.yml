@@ -23,8 +23,8 @@ jobs:
         image: postgres:15
         env:
           POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: test_db
+          POSTGRES_PASSWORD: 1                 
+          POSTGRES_DB: magasigr  
         ports:
           - 5432:5432
         options: >-
@@ -68,9 +68,9 @@ jobs:
       
       - name: Create .env file
         run: |
-          echo "DATABASE_URL=postgresql://postgres:postgres@localhost:5432/test_db" > .env
+          echo "DATABASE_URL=postgresql://postgres:1@localhost:5432/magasigr" > .env
           echo "SECRET_KEY=django-insecure-test-key-for-ci" >> .env
-      
+            
       - name: Run migrations
         run: |
           python manage.py migrate --noinput
